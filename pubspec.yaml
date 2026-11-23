@@ -1,0 +1,112 @@
+name: driverguard
+description: "DriverGuard - real-time driver fatigue / drowsiness detection. Flutter port of the original React Native (Expo) app; face analysis runs fully on-device."
+publish_to: 'none'
+
+# Shown to the user as versionName (1.0.0) / versionCode (1).
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State management (replaces zustand).
+  provider: ^6.1.5+1
+  # Local persistence (replaces @react-native-async-storage/async-storage).
+  shared_preferences: ^2.5.6
+  # Backend: phone auth + cloud sync (replaces @supabase/supabase-js).
+  supabase_flutter: ^2.18.3
+
+  # Camera + on-device face detection (replaces react-native-vision-camera
+  # + react-native-vision-camera-face-detector, both ML Kit based).
+  camera: ^0.12.2
+  google_mlkit_face_detection: ^1.0.2
+
+  # Platform features.
+  permission_handler: ^13.0.2        # runtime permissions (camera, SMS, call, notifications)
+  audioplayers: ^6.8.1               # looping alarm sound   (expo-audio)
+  vibration: ^3.2.1                  # vibration patterns    (RN Vibration)
+  battery_plus: ^7.1.2               # charging state        (expo-battery)
+  wakelock_plus: ^1.8.0              # keep screen awake     (expo-keep-awake)
+  flutter_local_notifications: ^23.0.1  # break reminders    (expo-notifications)
+  share_plus: ^13.3.1                # share HTML report     (expo-sharing)
+  path_provider: ^2.1.6              # temp dir for report   (expo-file-system)
+  url_launcher: ^6.3.3               # SMS composer / dialer fallback (expo-sms, Linking)
+
+  # Same icon set as the React Native app (@expo/vector-icons Ionicons).
+  ionicons: ^0.2.3
+  intl: ^0.20.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo/
+    - assets/sounds/
+
+  # Inter (SIL Open Font License, see assets/fonts/OFL.txt). "InterDisplay" is the
+  # cut drawn for large sizes and is used for headlines and big numbers.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: InterDisplay
+      fonts:
+        - asset: assets/fonts/InterDisplay-Light.ttf
+          weight: 300
+        - asset: assets/fonts/InterDisplay-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InterDisplay-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/InterDisplay-Bold.ttf
+          weight: 700
+
+# App icon (shield + road + orange arrow). Source artwork:
+# assets/logo/icon/DriverGuard_Icon_Master.jpg (the original mockup); the other
+# files in assets/logo/icon/ are derived from it (that subfolder is not bundled
+# into the app). Adaptive-icon canvases are 1024 px = 108 dp: the symbol is about
+# 49 x 51 dp, i.e. ~2/3 of the 72 dp a launcher shows, so Samsung's
+# rounded-square mask (and a circular one) never clips it.
+# Regenerate with: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo/icon/ic_launcher_full.png"
+  min_sdk_android: 26
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/logo/icon/ic_launcher_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: "assets/logo/icon/ic_launcher_monochrome.png"
+  remove_alpha_ios: true
+  background_color_ios: "#FFFFFF"
+
+# Launch screen: the icon in a white circle on the app's background colour.
+# Regenerate with: dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#F2F2F5"
+  color_dark: "#000000"
+  image: assets/logo/icon/splash_legacy.png
+  android_12:
+    color: "#F2F2F5"
+    color_dark: "#000000"
+    image: assets/logo/icon/splash_android12.png
+    icon_background_color: "#FFFFFF"
+    icon_background_color_dark: "#FFFFFF"
+  fullscreen: false

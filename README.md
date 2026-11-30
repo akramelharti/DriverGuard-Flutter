@@ -98,7 +98,8 @@ DANGER for **more than 10 s** → SMS to every emergency contact (silent on
 Android once the SMS permission is granted, otherwise the composer opens).
 DANGER for **more than 20 s** → the SOS number is called (direct on Android once
 the call permission is granted, otherwise the dialer opens). Mute (the Monitor
-button, or *Mute all alerts* in Settings) silences everything. The Monitor screen
+button, or *Mute all alerts* in Settings) silences the alarm sound and vibration
+only; the emergency SMS and call still go out on time. The Monitor screen
 only has Mute and End buttons; the old Snooze button was removed on request.
 
 | Sensitivity | EAR threshold | PERCLOS threshold | Drowsy frames |

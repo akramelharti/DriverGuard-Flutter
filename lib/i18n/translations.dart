@@ -87,7 +87,7 @@ const Map<String, String> _en = {
   'settings.autoStart': 'Auto-start when charging',
   'settings.autoStartHint': 'Begin monitoring when plugged in.',
   'settings.mute': 'Mute all alerts',
-  'settings.muteHint': 'Visual only — no sound or vibration.',
+  'settings.muteHint': 'Visual only — no sound or vibration. Emergency SMS and call still go out.',
   'settings.contacts': 'Emergency contacts',
   'settings.contactsHint':
       "If the DANGER state lasts more than 10 seconds, we text all of these numbers at once. On Android it's sent automatically — no tap needed — once you grant the SMS permission. Up to 3.",
@@ -260,7 +260,7 @@ const Map<String, String> _fr = {
   'settings.autoStart': 'Démarrer en charge',
   'settings.autoStartHint': 'Surveille dès le branchement.',
   'settings.mute': 'Couper toutes les alertes',
-  'settings.muteHint': 'Visuel seulement — ni son ni vibration.',
+  'settings.muteHint': 'Visuel seulement — ni son ni vibration. Le SMS et l’appel d’urgence partent quand même.',
   'settings.contacts': 'Contacts d’urgence',
   'settings.contactsHint':
       'Si l’état DANGER dure plus de 10 secondes, on envoie un SMS à tous ces numéros. Sur Android, envoi automatique (sans clic) une fois la permission SMS accordée. Jusqu’à 3.',

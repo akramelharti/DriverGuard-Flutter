@@ -55,6 +55,11 @@ class AlertSystem {
   bool _emergencySent = false;
   bool _callPlaced = false;
 
+  /// Checks the 10 s / 20 s escalation once a second while DANGER is active, so
+  /// the SMS and the call fire on time even when no camera frame arrives (the
+  /// face is lost while the eyes are closed or the head drops).
+  Timer? _escalationTimer;
+
   /// Device media volume before we boosted it for the alarm (to restore later).
   double? _prevVolume;
 
@@ -103,10 +108,10 @@ class AlertSystem {
     if (_store.settings.alertSound != _preparedSound) {
       unawaited(_syncSound());
     }
-    // Muting stops whatever is playing right away.
+    // Muting stops the sound / vibration right away, but not the escalation.
     final muted = _store.isMuted;
     if (muted && !_wasMuted) {
-      unawaited(_stop());
+      unawaited(_silenceOutput());
     }
     _wasMuted = muted;
     // Re-ask for permissions when the contacts / SOS number change.
@@ -131,11 +136,18 @@ class AlertSystem {
 
   /// Reacts to the current alert level. Call it for every analysed frame.
   void triggerAlert(AlertLevel level) {
-    if (_store.isMuted || _store.isSnoozed) {
+    if (_store.isSnoozed) {
       return;
     }
+    // Mute only silences the sound and vibration. The emergency escalation
+    // (SMS after 10 s, call after 20 s) must still happen: a muted phone is
+    // exactly when the driver can't hear the alarm.
+    final muted = _store.isMuted;
 
     if (level == AlertLevel.warning) {
+      if (muted) {
+        return;
+      }
       final now = _now();
       if (now - _lastWarningAt < warningMinGapMs) {
         return;
@@ -150,24 +162,21 @@ class AlertSystem {
       if (!_dangerActive) {
         _dangerActive = true;
         _dangerStartedAt = _now();
-        _safely(_platform.startAlarm());
-        // Boost the device media volume so the alarm is actually heard,
-        // remembering the previous level to restore it on stop.
-        unawaited(_boostVolume());
-        _safely(_platform.vibrateRepeating(kDangerVibrationPattern));
-        _safely(_platform.hapticError());
-      }
-      final startedAt = _dangerStartedAt;
-      if (startedAt != null) {
-        final elapsed = _now() - startedAt;
-        // 10 s: text every emergency contact. 20 s: auto-call the SOS number.
-        if (elapsed > smsAfterMs) {
-          unawaited(_sendEmergencySms());
-        }
-        if (elapsed > callAfterMs) {
-          unawaited(_placeSosCall());
+        _escalationTimer?.cancel();
+        _escalationTimer = Timer.periodic(
+          const Duration(seconds: 1),
+          (_) => _escalate(),
+        );
+        if (!muted) {
+          _safely(_platform.startAlarm());
+          // Boost the device media volume so the alarm is actually heard,
+          // remembering the previous level to restore it on stop.
+          unawaited(_boostVolume());
+          _safely(_platform.vibrateRepeating(kDangerVibrationPattern));
+          _safely(_platform.hapticError());
         }
       }
+      _escalate();
       return;
     }
 
@@ -175,6 +184,25 @@ class AlertSystem {
     // until the driver is fully back to SAFE, same as the RN app.)
     if (_dangerActive) {
       unawaited(_stop());
+    }
+  }
+
+  /// 10 s of DANGER: text every emergency contact. 20 s: auto-call the SOS
+  /// number. Runs on every DANGER frame and on the once-a-second timer.
+  void _escalate() {
+    final startedAt = _dangerStartedAt;
+    if (!_dangerActive ||
+        startedAt == null ||
+        _disposed ||
+        _store.isSnoozed) {
+      return;
+    }
+    final elapsed = _now() - startedAt;
+    if (elapsed > smsAfterMs) {
+      unawaited(_sendEmergencySms());
+    }
+    if (elapsed > callAfterMs) {
+      unawaited(_placeSosCall());
     }
   }
 
@@ -205,10 +233,18 @@ class AlertSystem {
   Future<void> _stop() async {
     // Reset the escalation state first so a new DANGER episode started right
     // away is never mistaken for the previous one.
+    _escalationTimer?.cancel();
+    _escalationTimer = null;
     _dangerActive = false;
     _dangerStartedAt = null;
     _emergencySent = false;
     _callPlaced = false;
+    await _silenceOutput();
+  }
+
+  /// Stops the alarm sound and vibration and restores the media volume, without
+  /// touching the escalation state (used when the user mutes mid-alarm).
+  Future<void> _silenceOutput() async {
     try {
       await _platform.stopAlarm();
     } catch (_) {

@@ -330,7 +330,7 @@ void main() {
       expect(platform.count('stopAlarm'), 1);
     });
 
-    test('muting during an alarm stops it', () async {
+    test('muting during an alarm silences it but keeps the escalation', () async {
       await alerts.init();
       alerts.triggerAlert(AlertLevel.danger);
       await settle();
@@ -338,8 +338,33 @@ void main() {
 
       store.setMuted(true);
       await settle();
-      expect(alerts.isDangerActive, isFalse);
-      expect(platform.count('stopAlarm'), 1);
+      expect(platform.count('stopAlarm'), 1, reason: 'sound stops at once');
+      expect(alerts.isDangerActive, isTrue, reason: 'escalation continues');
+
+      now += 10001;
+      alerts.triggerAlert(AlertLevel.danger);
+      await settle();
+      expect(platform.count('sms:'), 2, reason: 'SMS still goes out while muted');
+    });
+
+    test('muted: no sound, but the SMS (10 s) and the call (20 s) still happen',
+        () async {
+      store.setMuted(true);
+      alerts.triggerAlert(AlertLevel.danger);
+      await settle();
+      expect(platform.count('startAlarm'), 0);
+      expect(platform.count('vibrateRepeating'), 0);
+
+      now += 10001;
+      alerts.triggerAlert(AlertLevel.danger);
+      await settle();
+      expect(platform.count('sms:'), 2);
+      expect(platform.count('call:'), 0);
+
+      now += 10000;
+      alerts.triggerAlert(AlertLevel.danger);
+      await settle();
+      expect(platform.count('call:19'), 1);
     });
 
     test('cancelAlert stops the alarm', () async {
